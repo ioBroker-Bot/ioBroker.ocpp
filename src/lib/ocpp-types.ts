@@ -336,6 +336,14 @@ export interface TriggerMessageResponse {
     status: TriggerMessageStatus;
 }
 
+export type UnlockStatus = 'Unlocked' | 'UnlockFailed' | 'NotSupported';
+export interface UnlockConnectorRequest {
+    connectorId: number;
+}
+export interface UnlockConnectorResponse {
+    status: UnlockStatus;
+}
+
 export type GetLocalListVersionRequest = Record<string, never>;
 export interface GetLocalListVersionResponse {
     listVersion: number;

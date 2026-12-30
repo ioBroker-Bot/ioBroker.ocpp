@@ -82,6 +82,8 @@ This adapter would not have been possible without the great work of @foxriver76 
 	### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
+* (meistermopper) add live consumption, unlockConnector, triggerMessage & WS keepalive
+* (meistermopper) use clean device IDs in object names and info.connection
 * (meistermopper) remove obsolete patch-ps-tree workaround (fixed in dev-server 0.9.1)
 * (meistermopper) temporarily disable macos-latest CI runner due to GitHub runner outages
 * (@GermanBluefox) The used port is reported to js-controller 8, which warns when a port is used twice

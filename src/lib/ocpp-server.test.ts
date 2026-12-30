@@ -286,6 +286,33 @@ describe('OcppServer (OCPP 1.6-J RPC & Connection Management)', () => {
         });
         ws.close();
     });
+
+    it('terminates dead clients that fail to respond to WebSocket ping frames', async () => {
+        const keepalivePort = 45000 + Math.floor(Math.random() * 10000);
+        const keepaliveServer = new OcppServer({
+            callTimeoutMs: 2000,
+            pingIntervalMs: 40,
+        });
+        await keepaliveServer.listen(keepalivePort, '127.0.0.1');
+
+        try {
+            const disconnectedPromise = new Promise<void>(resolve => {
+                keepaliveServer.onClientDisconnect = () => resolve();
+            });
+
+            const ws = new WebSocket(`ws://127.0.0.1:${keepalivePort}/DeadBox`, ['ocpp1.6']);
+            await new Promise<void>(resolve => ws.once('open', () => resolve()));
+
+            // Simulate a half-open / frozen TCP peer by disabling automatic pong responses
+            const rawWs = ws as unknown as { pong: () => void };
+            rawWs.pong = () => undefined;
+
+            await disconnectedPromise;
+            expect(keepaliveServer.getClient('/DeadBox')).to.equal(undefined);
+        } finally {
+            await keepaliveServer.close();
+        }
+    });
 });
 
 // Test-only self-signed localhost certificate & key (CN=127.0.0.1, valid 100y)

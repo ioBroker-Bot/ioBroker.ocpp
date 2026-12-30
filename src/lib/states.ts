@@ -75,6 +75,27 @@ export function getConnectorObjects(connectorId: number): AdapterObjectDefinitio
             },
             native: {},
         },
+        {
+            _id: 'triggerMessage',
+            type: 'state',
+            common: {
+                name: 'Trigger OCPP message from wallbox',
+                type: 'string',
+                role: 'text',
+                write: true,
+                read: true,
+                def: '',
+                states: [
+                    'BootNotification',
+                    'DiagnosticsStatusNotification',
+                    'FirmwareStatusNotification',
+                    'Heartbeat',
+                    'MeterValues',
+                    'StatusNotification',
+                ],
+            },
+            native: {},
+        },
     ];
 
     // states only available for main
@@ -149,6 +170,35 @@ export function getConnectorObjects(connectorId: number): AdapterObjectDefinitio
                 read: true,
                 unit: 'Wh',
                 def: 0,
+            },
+            native: {},
+        });
+
+        objs.push({
+            _id: 'currentTransactionConsumption',
+            type: 'state',
+            common: {
+                name: 'Consumption of current active transaction',
+                type: 'number',
+                role: 'value.power.consumption',
+                write: false,
+                read: true,
+                unit: 'Wh',
+                def: 0,
+            },
+            native: {},
+        });
+
+        objs.push({
+            _id: 'unlockConnector',
+            type: 'state',
+            common: {
+                name: 'Unlock connector',
+                type: 'boolean',
+                role: 'button',
+                write: true,
+                read: false,
+                def: false,
             },
             native: {},
         });

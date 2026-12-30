@@ -2,7 +2,12 @@ import * as http from 'node:http';
 import * as https from 'node:https';
 import type { Socket } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { clearTimeout as cancelTimeout, setTimeout as scheduleTimeout } from 'node:timers';
+import {
+    clearInterval as cancelInterval,
+    clearTimeout as cancelTimeout,
+    setInterval as scheduleInterval,
+    setTimeout as scheduleTimeout,
+} from 'node:timers';
 import WebSocket from 'ws';
 import type {
     OcppCallErrorFrame,
@@ -29,12 +34,14 @@ export interface OcppServerOptions {
     validateConnection?: ValidateConnectionCallback;
     /** Timeout in ms for outgoing CALL commands (default: 30000) */
     callTimeoutMs?: number;
+    /** WebSocket ping/pong keepalive interval in ms (default: 30000, 0 to disable) */
+    pingIntervalMs?: number;
     /** Optional TLS options to run a secure wss:// server */
     tlsOptions?: https.ServerOptions;
     /** Supported OCPP subprotocols (default: ['ocpp1.6']) */
     supportedProtocols?: OcppProtocolVersion[];
-    /** Adapter instance whose setTimeout/clearTimeout is used for CALL timeouts */
-    adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout'>;
+    /** Adapter instance whose setTimeout/clearTimeout/setInterval/clearInterval is used */
+    adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval'>;
 }
 
 interface PendingCall {
@@ -64,10 +71,12 @@ export class OcppClientConnection {
     public readonly protocol: OcppProtocolVersion;
     private readonly ws: WebSocket;
     private readonly callTimeoutMs: number;
-    private readonly adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout'>;
+    private readonly adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval'>;
     private readonly pendingCalls: Map<string, PendingCall> = new Map();
     /** Serializes outgoing CALL messages per OCPP-J specification (max 1 in-flight CALL at a time) */
     private sendQueue: Promise<unknown> = Promise.resolve();
+    private isAlive = true;
+    private pingIntervalHandle?: unknown;
 
     public onRequest?: (action: string, payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
     public onError?: (action: string | undefined, error: Error) => void;
@@ -78,7 +87,8 @@ export class OcppClientConnection {
         url: string,
         protocol: OcppProtocolVersion,
         callTimeoutMs = 30_000,
-        adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout'>,
+        adapter?: Pick<ioBroker.Adapter, 'setTimeout' | 'clearTimeout' | 'setInterval' | 'clearInterval'>,
+        pingIntervalMs = 30_000,
     ) {
         this.ws = ws;
         this.url = url;
@@ -86,7 +96,12 @@ export class OcppClientConnection {
         this.callTimeoutMs = callTimeoutMs;
         this.adapter = adapter;
 
+        this.ws.on('pong', () => {
+            this.isAlive = true;
+        });
+
         this.ws.on('message', (data: WebSocket.Data) => {
+            this.isAlive = true;
             void this.handleRawMessage(data);
         });
 
@@ -95,10 +110,15 @@ export class OcppClientConnection {
         });
 
         this.ws.on('close', (code: number, reason: Buffer | string) => {
+            this.stopPingKeepalive();
             this.rejectAllPending(new Error(`Connection "${this.url}" closed (code ${code})`));
             const reasonStr = typeof reason === 'string' ? reason : reason.toString('utf8');
             this.onClose?.(code, reasonStr);
         });
+
+        if (pingIntervalMs > 0) {
+            this.startPingKeepalive(pingIntervalMs);
+        }
     }
 
     /**
@@ -186,6 +206,7 @@ export class OcppClientConnection {
      * @param reason Human-readable close reason
      */
     public close(code = 1000, reason = 'Normal Closure'): void {
+        this.stopPingKeepalive();
         this.rejectAllPending(new Error(`Connection to "${this.url}" closed by server`));
         if (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING) {
             try {
@@ -373,6 +394,42 @@ export class OcppClientConnection {
             return;
         }
         cancelTimeout(timeout as NodeJS.Timeout);
+    }
+
+    private startPingKeepalive(intervalMs: number): void {
+        const tick = (): void => {
+            if (!this.isOpen()) {
+                this.stopPingKeepalive();
+                return;
+            }
+            if (!this.isAlive) {
+                this.stopPingKeepalive();
+                try {
+                    this.ws.terminate();
+                } catch {
+                    // ignore terminate errors on already closing sockets
+                }
+                return;
+            }
+            this.isAlive = false;
+            this.ping();
+        };
+
+        this.pingIntervalHandle = this.adapter
+            ? this.adapter.setInterval(tick, intervalMs)
+            : scheduleInterval(tick, intervalMs);
+    }
+
+    private stopPingKeepalive(): void {
+        if (this.pingIntervalHandle === undefined) {
+            return;
+        }
+        if (this.adapter) {
+            this.adapter.clearInterval(this.pingIntervalHandle as ioBroker.Interval | undefined);
+        } else {
+            cancelInterval(this.pingIntervalHandle as NodeJS.Timeout);
+        }
+        this.pingIntervalHandle = undefined;
     }
 }
 
@@ -569,6 +626,7 @@ export class OcppServer {
                 negotiatedProtocol,
                 this.options.callTimeoutMs ?? 30_000,
                 this.options.adapter,
+                this.options.pingIntervalMs ?? 30_000,
             );
 
             client.onRequest = async (action, payload) => {

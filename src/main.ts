@@ -30,6 +30,7 @@ import type {
     GetLocalListVersionRequest,
     GetLocalListVersionResponse,
     HeartbeatResponse,
+    MessageTrigger,
     MeterValuesRequest,
     MeterValuesResponse,
     RemoteStartTransactionRequest,
@@ -52,6 +53,8 @@ import type {
     StopTransactionResponse,
     TriggerMessageRequest,
     TriggerMessageResponse,
+    UnlockConnectorRequest,
+    UnlockConnectorResponse,
 } from './lib/ocpp-types';
 
 /** limit can be in ampere or watts */
@@ -219,8 +222,8 @@ class Ocpp extends utils.Adapter {
         if (this.isUnloading) {
             return;
         }
-        const connectedUrls = Array.from(this.knownClients.keys());
-        await this.setStateAsync('info.connection', connectedUrls.join(','), true);
+        const connectedIds = Array.from(this.knownClients.keys()).map(url => this.getDeviceId(url));
+        await this.setStateAsync('info.connection', connectedIds.join(','), true);
     }
 
     /**
@@ -458,6 +461,7 @@ class Ocpp extends utils.Adapter {
                             startCommand.meterStart,
                             true,
                         );
+                        await this.setStateAsync(`${devName}.${connectorId}.currentTransactionConsumption`, 0, true);
                         await this.setStateAsync(`${devName}.${connectorId}.transactionActive`, true, true);
 
                         const response: StartTransactionResponse = {
@@ -534,6 +538,7 @@ class Ocpp extends utils.Adapter {
                             stopCommand.meterStop,
                             true,
                         );
+                        await this.setStateAsync(`${devName}.${connectorId}.currentTransactionConsumption`, 0, true);
                         await this.setStateAsync(`${devName}.${connectorId}.transactionActive`, false, true);
 
                         const response: StopTransactionResponse = {
@@ -579,7 +584,8 @@ class Ocpp extends utils.Adapter {
 
                         await this.ensureConnectorInitialized(url, connectorId);
 
-                        await this._setMeterValues(devName, connectorId, meterValuesCommand);
+                        const isTxActive = this.activeTransactions.get(url)?.has(connectorId) ?? false;
+                        await this._setMeterValues(devName, connectorId, meterValuesCommand, isTxActive);
 
                         const response: MeterValuesResponse = {};
                         return response;
@@ -813,7 +819,7 @@ class Ocpp extends utils.Adapter {
             {
                 type: 'device',
                 common: {
-                    name: device,
+                    name: devId,
                 },
                 native: {},
             },
@@ -1295,6 +1301,55 @@ class Ocpp extends utils.Adapter {
                         `Cannot execute command "${functionality}" for "${deviceName}.${connectorId}": ${e.message}`,
                     );
                 }
+            } else if (functionality === 'unlockConnector') {
+                if (connectorId <= 0) {
+                    return;
+                }
+
+                this.log.info(`Unlocking connector ${deviceName}.${connectorId}`);
+
+                try {
+                    const res = await client.sendCommand<UnlockConnectorRequest, UnlockConnectorResponse>(
+                        'UnlockConnector',
+                        { connectorId },
+                    );
+
+                    if (res.status === 'Unlocked') {
+                        await this.setStateAsync(`${deviceName}.${connectorId}.unlockConnector`, true, true);
+                    } else {
+                        this.log.warn(`Cannot unlock connector ${deviceName}.${connectorId}: ${res.status}`);
+                    }
+                } catch (e: any) {
+                    this.log.error(
+                        `Cannot execute command "${functionality}" for "${deviceName}.${connectorId}": ${e.message}`,
+                    );
+                }
+            } else if (functionality === 'triggerMessage') {
+                if (typeof state.val !== 'string' || !state.val) {
+                    return;
+                }
+
+                const requestedMessage = state.val as MessageTrigger;
+                this.log.info(`Triggering "${requestedMessage}" on "${deviceName}.${connectorId}"`);
+
+                try {
+                    const res = await client.sendCommand<TriggerMessageRequest, TriggerMessageResponse>(
+                        'TriggerMessage',
+                        connectorId > 0 ? { requestedMessage, connectorId } : { requestedMessage },
+                    );
+
+                    if (res.status === 'Accepted') {
+                        await this.setStateAsync(`${deviceName}.${connectorId}.triggerMessage`, requestedMessage, true);
+                    } else {
+                        this.log.warn(
+                            `Cannot trigger "${requestedMessage}" on ${deviceName}.${connectorId}: ${res.status}`,
+                        );
+                    }
+                } catch (e: any) {
+                    this.log.error(
+                        `Cannot execute command "${functionality}" for "${deviceName}.${connectorId}": ${e.message}`,
+                    );
+                }
             } else if (functionality === 'authList') {
                 const authList = state.val ?? '';
 
@@ -1376,14 +1431,24 @@ class Ocpp extends utils.Adapter {
      * @param devName name of the device
      * @param connectorId the connector id
      * @param meterValues meter values object
+     * @param isTxActive whether a charging transaction is currently active on this connector
      */
     private async _setMeterValues(
         devName: string,
         connectorId: number,
         meterValues: MeterValuesRequest,
+        isTxActive = false,
     ): Promise<void> {
         if (!meterValues.meterValue?.length || this.isUnloading) {
             return;
+        }
+
+        let startMeterWh: number | undefined;
+        if (isTxActive && connectorId > 0) {
+            const startMeterState = await this.getStateAsync(`${devName}.${connectorId}.transactionStartMeter`);
+            if (typeof startMeterState?.val === 'number') {
+                startMeterWh = startMeterState.val;
+            }
         }
 
         for (const meterEntry of meterValues.meterValue) {
@@ -1431,6 +1496,20 @@ class Ocpp extends utils.Adapter {
                     native: value as unknown as Record<string, any>,
                 });
                 await this.setStateAsync(id, numericVal, true);
+
+                if (
+                    startMeterWh !== undefined &&
+                    !value.phase &&
+                    (!value.measurand || value.measurand === 'Energy.Active.Import.Register')
+                ) {
+                    const meterWh = value.unit === 'kWh' ? numericVal * 1000 : numericVal;
+                    const consumption = Math.max(0, meterWh - startMeterWh);
+                    await this.setStateAsync(
+                        `${devName}.${connectorId}.currentTransactionConsumption`,
+                        consumption,
+                        true,
+                    );
+                }
             }
         }
     }

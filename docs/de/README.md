@@ -80,6 +80,8 @@ Adapter zur lokalen Einbindung und Steuerung von OCPP 1.6-J kompatiblen Wallboxe
 -->
 
 ### **WORK IN PROGRESS**
+* (meistermopper) Laufenden Verbrauch, unlockConnector, triggerMessage & WS-Keepalive ergänzt
+* (meistermopper) Saubere Geräte-IDs für Objektnamen und info.connection verwenden
 * (meistermopper) Obsoleten patch-ps-tree-Workaround entfernt (behoben in dev-server 0.9.1)
 * (meistermopper) macos-latest CI-Runner temporär wegen GitHub-Ausfällen deaktiviert
 * (@GermanBluefox) Genutzten Port an js-controller 8 melden (#134)

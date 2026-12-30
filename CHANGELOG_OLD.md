@@ -1,4 +1,8 @@
 # Older changes
+## 0.12.5 (2023-02-09)
+
+- (foxriver76) revert changes of 0.12.4
+
 ## 0.12.3 (2023-02-07)
 
 - (foxriver76) allow deactivating `numberPhases` by setting `null

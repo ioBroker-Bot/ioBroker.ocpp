@@ -81,7 +81,7 @@ This adapter would not have been possible without the great work of @foxriver76 
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.2.0 (2026-12-30)
 * (meistermopper) add live consumption, unlockConnector, triggerMessage & WS keepalive
 * (meistermopper) use clean device IDs in object names and info.connection
 * (meistermopper) remove obsolete patch-ps-tree workaround (fixed in dev-server 0.9.1)
@@ -117,10 +117,6 @@ This adapter would not have been possible without the great work of @foxriver76 
 - (copilot) Adapter requires admin >= 8.3.5 now
 - (copilot) Adapter requires Node.js >= 22.19.0 now
 - (mcm1957) Dependencies have been updated
-
-### 0.12.5 (2023-02-09)
-
-- (foxriver76) revert changes of 0.12.4
 
 [Older changelog entries can be found in CHANGELOG_OLD.md](../../CHANGELOG_OLD.md)
 

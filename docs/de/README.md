@@ -79,7 +79,7 @@ Adapter zur lokalen Einbindung und Steuerung von OCPP 1.6-J kompatiblen Wallboxe
 	### 1.1.0 (2026-11-22)
 -->
 
-### **WORK IN PROGRESS**
+### 1.2.0 (2026-12-30)
 * (meistermopper) Laufenden Verbrauch, unlockConnector, triggerMessage & WS-Keepalive ergänzt
 * (meistermopper) Saubere Geräte-IDs für Objektnamen und info.connection verwenden
 * (meistermopper) Obsoleten patch-ps-tree-Workaround entfernt (behoben in dev-server 0.9.1)

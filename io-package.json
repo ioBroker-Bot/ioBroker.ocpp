@@ -2,8 +2,21 @@
   "common": {
     "name": "ocpp",
     "nogit": true,
-    "version": "1.1.0",
+    "version": "1.2.0",
     "news": {
+      "1.2.0": {
+        "en": "add live consumption, unlockConnector, triggerMessage & WS keepalive\nuse clean device IDs in object names and info.connection\nremove obsolete patch-ps-tree workaround (fixed in dev-server 0.9.1)\ntemporarily disable macos-latest CI runner due to GitHub runner outages\nThe used port is reported to js-controller 8, which warns when a port is used twice\nupdate @iobroker/testing to 6.3.4 (#132)",
+        "de": "Live-Konsum, UnlockConnector, TriggerMessage & WS Keepalive\nBenutze saubere Geräte-IDs in Objektnamen und Info.Connection\nveralteten Patch-PS-Tree entfernen (behoben in Dev-Server 0.9.1)\nwegen GitHub-Ausfällen vorübergehend macos CI-Runner deaktivieren\nJS-Controller 8 meldet den benutzten Port, der warnt, wenn er zweimal benutzt wird\nupdate @iobroker /test auf 6.3.4 (#132)",
+        "ru": "добавьте потребление в реальном времени, разблокируйте разъем, TriggerMessage и WS keepalive\nиспользуйте чистые идентификаторы устройств в именах объектов и info.connection\nудалить устаревший обходной путь patch-ps-tree (исправлено в dev-server 0.9.1)\nвременно отключите последнюю версию программы запуска CI для macos из-за перебоев в работе модуля запуска GitHub\nОб используемом порте сообщается в js-controller 8, который предупреждает, если порт используется дважды\nобновите @iobroker /testing до 6.3.4 (#132)",
+        "pt": "add live consumption, UnlockConnector, TriggerMessage e WS keepalive\nuse IDs limpos em nomes de objetos e info.connection\nremova o patch-ps-tree obsoleto (corrigido no dev-server 0.9.1)\ndesative temporariamente o macos-latest CI runner devido a falhas no GitHub\nA porta usada é relatada ao js-controller 8, que avisa quando usada duas vezes\natualize @iobroker /testing à 6.3.4 (#132)",
+        "nl": "live verbruik toevoegen, Connector ontgrendelen, Message triggeren en WS Keepalive\nschone apparaat-ID's gebruiken in objectnamen en info.connection\nverouderde oplossing voor patch-ps-tree verwijderen (opgelost in dev-server 0.9.1)\nSchakel de nieuwste CI Runner van macOS tijdelijk uit vanwege uitval van de GitHub Runner\nDe gebruikte poort wordt gerapporteerd aan js-controller 8, die waarschuwt wanneer een poort twee keer wordt gebruikt\nupdate @iobroker /testing naar 6.3.4 (#132)",
+        "fr": "add live consumption, UnlockConnector, TriggerMessage et WS keepalive\nutiliser un ID d'appareil propre dans les noms d'objets et info.connection\nsupprimer la solution obsolète Patch-PS-Tree (corrigé dans dev-server 0.9.1)\ndésactiver temporairement Macos-Latest CI Runner à cause des pannes de GitHub\nLe port utilisé est signalé à js-controller 8, qui avertit en cas de double utilisation\nmise à jour @iobroker /testing en 6.3.4 (#132)",
+        "it": "aggiungere consumi live, UnlockConnector, TriggerMessage e WS keepalive\nusa ID puri nei nomi degli oggetti e in info.connection\nrimuova la soluzione patch-ps-tree obsoleta (risolta in dev-server 0.9.1)\ndisabilitare l'ultima versione di macOS CI Runner a causa di un guasto a GitHub\nLa porta usata viene segnalata a js-controller 8, che avvisa due volte\naggiorna @iobroker /testing a 6.3.4 (#132)",
+        "es": "añadir consumo en vivo, UnlockConnector, TriggerMessage y WS KeepAlive\nusar ID de dispositivo limpios en nombres de objetos e info.connection\neliminar la obsoleta solución patch-ps-tree (corregida en dev-server 0.9.1)\ndeshabilitar temporalmente macOS-Latest CI Runner debido a cortes de GitHub\nEl puerto utilizado se envía al js-controller 8, que avisa cuando un puerto se usa dos veces\nactualice @iobroker /testing a 6.3.4 (#132)",
+        "pl": "dodaj zużycie na żywo, UnlockConnector, TriggerMessage i WS keepalive\nużywać czystych identyfikatorów urządzeń w nazwach obiektów i info.connection\nusuń przestarzałe obejście patch-ps-tree (poprawiono w dev-server 0.9.1)\ntymczasowo wyłącz najnowszy program CI runner macos z powodu awarii w GitHub runner\nUżywany port jest zgłaszany do js-controller 8, który ostrzega, gdy port jest używany dwukrotnie\naktualizacja @iobroker /testing do wersji 6.3.4 (#132)",
+        "uk": "додати споживання в реальному часі, розблокувати з'єднувач, тригерMessage та WS keepalive\nвикористовувати чисті ідентифікатори пристроїв у назвах об'єктів та info.connection\nвидалити застарілий варіант виправлення ps-tree (виправлено в dev-server 0.9.1)\nтимчасово відключити macos-останній бігун CI через відключення бігуна GitHub\nВикористовуваний порт повідомляється js-controller 8, який попереджає, коли порт використовується двічі\nоновити @iobroker /тестування до 6.3.4 (#132)",
+        "zh-cn": "添加直播消费、解锁连接器、触发消息和 WS keepalive\n在对象名称和 info.connection 中使用干净的设备 ID\n删除过时的补丁 patch-ps-tree 变通方法（已在开发服务器 0.9.1 中修复）\n由于 GitHub 运行器中断，暂时禁用 macos-latest CI 运行器\n已使用的端口会报告给 js-controller 8，当一个端口被使用两次时，它会发出警告\n将 @iobroker /testing 更新到 6.3.4 (#132)"
+      },
       "1.1.0": {
         "en": "add native TLS (wss://) certificate support (#58)\nadd Weblate translation status badge",
         "de": "Natives TLS-Zertifikat (wss://) hinzufügen (#58)\nWeblate-Logo hinzufügen",
@@ -81,19 +94,6 @@
         "pl": "pozwala dezaktywować liczbę Phases by setting the Null (ang.)",
         "uk": "дозволяє деактивувати номер Фази за допомогою налаштування `null",
         "zh-cn": "允许人数减少 D. 确定“绝对”的阶段"
-      },
-      "0.12.2": {
-        "en": "ensure main connector is always created even if no status received there",
-        "de": "sicherzustellen, dass der hauptverbinder immer erstellt wird, auch wenn dort kein status erhalten wird",
-        "ru": "обеспечить главный соединитель всегда созданный даже если никакой статус не получил там",
-        "pt": "assegurar o conector principal é sempre criado mesmo que nenhum status recebido lá",
-        "nl": "zorg ervoor dat de belangrijkste connector altijd gecreëerd wordt, zelfs als er geen status is ontvangen",
-        "fr": "assurer le connecteur principal est toujours créé même si aucun statut n'y a été reçu",
-        "it": "garantire il connettore principale è sempre creato anche se non lo stato ricevuto lì",
-        "es": "garantizar el conector principal siempre se crea incluso si no se recibe ningún estado allí",
-        "pl": "zastrzeżenia głównego połączenia są zawsze tworzone, nawet jeśli nie otrzyma się żadnej ustawy",
-        "uk": "забезпечення основного роз'єму завжди створюється навіть якщо його немає",
-        "zh-cn": "为了确保主要联系者,即使没有获得任何身份,也总是建立起来。"
       }
     },
     "titleLang": {
